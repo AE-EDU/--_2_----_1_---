@@ -1,4 +1,20 @@
-// SpaceScene — создаёт непрерывный полёт по орбите из звёзд и золотой пыли.
+const palettes = {
+  silver: [[227, 235, 245], [161, 206, 238], [210, 198, 239]],
+  gold: [[255, 232, 192], [244, 189, 109], [255, 220, 160]]
+}
+const transitionDuration = 650
+
+function sceneColors(mix) {
+  const [stars, dust, comet] = palettes.silver.map((color, index) =>
+    color.map((from, channel) => {
+      const to = palettes.gold[index][channel]
+      return Math.round(from + (to - from) * mix)
+    }).join(', ')
+  )
+  return { stars: `rgb(${stars})`, dust: `rgb(${dust})`, comet }
+}
+
+// SpaceScene — рисует орбитальный полёт сквозь звёзды и пыль.
 export class SpaceScene {
   constructor(canvas, button) {
     this.canvas = canvas
@@ -8,6 +24,10 @@ export class SpaceScene {
       '(prefers-reduced-motion: reduce)'
     )
     this.enabled = !this.motionPreference.matches
+    this.theme = 'silver'
+    this.colorMix = 0
+    this.colors = sceneColors(0)
+    this.colorTransition = null
     this.energy = 0
     this.time = 0
     this.travel = 0
@@ -46,6 +66,24 @@ export class SpaceScene {
     this.sync()
   }
 
+  setTheme(theme) {
+    if ((theme !== 'gold' && theme !== 'silver') || theme === this.theme) return
+    this.theme = theme
+    const target = theme === 'gold' ? 1 : 0
+    if (this.enabled && !document.hidden && !this.motionPreference.matches) {
+      this.colorTransition = { from: this.colorMix, target, start: performance.now() }
+    } else {
+      this.setColorMix(target)
+      this.colorTransition = null
+      if (!document.hidden) this.draw()
+    }
+  }
+
+  setColorMix(value) {
+    this.colorMix = value
+    this.colors = sceneColors(value)
+  }
+
   resize() {
     this.width = window.innerWidth
     this.height = window.innerHeight
@@ -73,7 +111,12 @@ export class SpaceScene {
       : '▷'
     this.lastFrame = 0
     this.lastDraw = 0
+    if (this.colorTransition && (!running || this.motionPreference.matches)) {
+      this.setColorMix(this.colorTransition.target)
+      this.colorTransition = null
+    }
     if (running) this.frame = requestAnimationFrame(this.tick)
+    else if (!document.hidden) this.draw()
   }
 
   tick(now) {
@@ -84,6 +127,12 @@ export class SpaceScene {
     this.travel = (this.travel + elapsed * 0.012) % 1
     this.lastFrame = now
     this.lastDraw = now - ((now - this.lastDraw) % this.frameInterval)
+    if (this.colorTransition) {
+      const { from, target, start } = this.colorTransition
+      const progress = Math.max(0, Math.min(1, (now - start) / transitionDuration))
+      this.setColorMix(from + (target - from) * progress)
+      if (progress === 1) this.colorTransition = null
+    }
     this.draw()
   }
 
@@ -93,7 +142,7 @@ export class SpaceScene {
     const focusX = width * 0.58
     const focusY = height * 0.42
     ctx.clearRect(0, 0, width, height)
-    ctx.fillStyle = '#ffe8c0'
+    ctx.fillStyle = this.colors.stars
     this.stars.forEach((star) => {
       const progress = (star.offset - this.travel + 1) % 1
       const depth = 0.22 + progress * 0.78
@@ -112,7 +161,7 @@ export class SpaceScene {
         ctx.fillRect(x - 0.35, y - 3.5, 0.7, 7)
       }
     })
-    ctx.fillStyle = '#f4bd6d'
+    ctx.fillStyle = this.colors.dust
     this.dust.forEach((particle) => {
       const progress = (particle.offset - this.travel + 1) % 1
       const depth = 0.16 + progress * 0.84
@@ -133,9 +182,9 @@ export class SpaceScene {
       const gradient = ctx.createLinearGradient(x, y, x + 90, y - 38)
       gradient.addColorStop(
         0,
-        `rgba(255, 220, 160, ${Math.sin(progress * Math.PI) * 0.8})`
+        `rgba(${this.colors.comet}, ${Math.sin(progress * Math.PI) * 0.8})`
       )
-      gradient.addColorStop(1, 'rgba(255, 220, 160, 0)')
+      gradient.addColorStop(1, `rgba(${this.colors.comet}, 0)`)
       ctx.strokeStyle = gradient
       ctx.lineWidth = 1.3
       ctx.beginPath()

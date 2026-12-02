@@ -1,5 +1,12 @@
 import * as Tone from 'tone'
 import { createSaxophone, createDrums } from './instruments.js'
+import { MAX_DRUM_SHIFT, shiftDrumAccents } from './patterns.js'
+
+function clearPending(voice) {
+  voice.pendingVariant = null
+  voice.pendingMuted = null
+  if (voice.id === 'drums') voice.pendingShift = null
+}
 
 // SynthEngine — синхронизирует партии, обработку и завершение исполнения.
 export class SynthEngine {
@@ -112,10 +119,17 @@ export class SynthEngine {
         const cycle = this.cycle
 
         const frames = this.voices.map((voice) => {
-          const variantChanged =
-            step % 8 === 0 && voice.pendingVariant !== null
+          const patternChanged =
+            step % 8 === 0 &&
+            (voice.pendingVariant !== null || voice.pendingShift != null)
           const mutedChanged = step % 8 === 0 && voice.pendingMuted !== null
-          if (variantChanged) this.applyVariant(voice, voice.pendingVariant)
+          if (patternChanged) {
+            this.applyPattern(
+              voice,
+              voice.pendingVariant ?? voice.variant,
+              voice.pendingShift ?? voice.shift
+            )
+          }
           if (mutedChanged) this.applyMuted(voice, voice.pendingMuted, time)
           const event = voice.pattern[step]
           if (event && !voice.muted) {
@@ -124,7 +138,7 @@ export class SynthEngine {
           return {
             id: voice.id,
             pattern: voice.pattern,
-            changed: variantChanged || mutedChanged
+            changed: patternChanged || mutedChanged
           }
         })
 
@@ -184,8 +198,7 @@ export class SynthEngine {
     Tone.getTransport().stop(time)
     this.setState('tail')
     this.voices.forEach((voice) => {
-      voice.pendingVariant = null
-      voice.pendingMuted = null
+      clearPending(voice)
       this.onVoiceChange(voice.id)
       this.onStep(voice.id, -1)
     })
@@ -205,8 +218,7 @@ export class SynthEngine {
     Tone.getTransport().stop()
     Tone.getDraw().cancel(0)
     this.voices.forEach((voice) => {
-      voice.pendingVariant = null
-      voice.pendingMuted = null
+      clearPending(voice)
       this.onVoiceChange(voice.id)
       this.onStep(voice.id, -1)
     })
@@ -242,11 +254,30 @@ export class SynthEngine {
     return this.stopping
   }
 
-  applyVariant(voice, id) {
+  applyPattern(voice, id, shift = voice.shift) {
     const variant = voice.variants.find((item) => item.id === id)
     voice.variant = variant.id
     voice.pattern = variant.pattern
     voice.pendingVariant = null
+    if (voice.id === 'drums') {
+      voice.shift = shift
+      voice.pendingShift = null
+      voice.pattern = shiftDrumAccents(variant.pattern, shift)
+    }
+  }
+
+  setDrumShift(value) {
+    if (!Number.isInteger(value) || Math.abs(value) > MAX_DRUM_SHIFT) return
+    if (['starting', 'tail', 'stopping'].includes(this.state)) return
+    const voice = this.voices.find((item) => item.id === 'drums')
+    if (!voice) return
+    if (this.playing) {
+      voice.pendingShift = value === voice.shift ? null : value
+    } else {
+      this.applyPattern(voice, voice.variant, value)
+      this.onStep(voice.id, -1)
+    }
+    this.onVoiceChange(voice.id)
   }
 
   applyMuted(voice, muted, time) {
@@ -264,7 +295,7 @@ export class SynthEngine {
     if (this.playing) {
       voice.pendingVariant = value === voice.variant ? null : value
     } else {
-      this.applyVariant(voice, value)
+      this.applyPattern(voice, value)
       this.onStep(id, -1)
     }
     this.onVoiceChange(id)
@@ -329,10 +360,7 @@ export class SynthEngine {
     this.playbackId += 1
     clearTimeout(this.tailTimer)
     this.tailTimer = null
-    this.voices.forEach((voice) => {
-      voice.pendingVariant = null
-      voice.pendingMuted = null
-    })
+    this.voices.forEach(clearPending)
     if (this.context) {
       Tone.getTransport().stop()
       Tone.getDraw().cancel(0)

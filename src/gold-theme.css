@@ -1,0 +1,186 @@
+html[data-theme='gold'] {
+  --ink: #f4eadc;
+  --silver: #f4dfbc;
+  --muted: #afa89d;
+  --line: #d6b88130;
+  --control-line: #ccb58f45;
+  --track: #65708270;
+  --gold: #ecc48a;
+  --accent: #fa7951;
+  --violet: #ec9d72;
+  background-color: #050b14;
+
+  :focus-visible {
+    outline-color: var(--gold);
+  }
+  .scene-caption {
+    color: #ecc48aa6;
+  }
+  .instrument {
+    border-color: #e8c89c48;
+    box-shadow: 0 30px 100px #0008, inset 0 1px 0 #fff1;
+  }
+  .brand svg {
+    filter: none;
+  }
+  h1 {
+    color: #ffe3b2;
+  }
+  .edition {
+    color: #d8c4a8;
+  }
+  .transport {
+    border-color: #ccb58f40;
+    box-shadow: none;
+  }
+  .status-dot,
+  body[data-playback='playing'] .status-dot {
+    background-color: var(--gold);
+  }
+  body[data-playback='playing'] .status-dot {
+    box-shadow: 0 0 10px #ecc48ac9;
+  }
+  body:is([data-playback='ending'], [data-playback='tail']) .status-dot {
+    background-color: #ec9d72;
+  }
+  .transport-buttons button {
+    border-color: #e9ce9d40;
+  }
+  .play-button {
+    background-color: #edc483;
+    color: #24170a;
+    box-shadow: 0 2px 14px #dfaf6520;
+  }
+  .play-button:hover:enabled {
+    background: #ffe9bf;
+  }
+  .play-button:disabled {
+    background: #39342c;
+    color: var(--silver);
+    box-shadow: none;
+  }
+  .stop-button,
+  .finish-button {
+    background: #030b15a6;
+  }
+  .stop-button:hover:enabled,
+  .finish-button:hover:enabled,
+  .finish-button[aria-pressed='true'],
+  .reset-button:hover:enabled {
+    background: #ddbc8820;
+    border-color: var(--gold);
+  }
+  input[type='range'] {
+    --voice-accent: #f2d6a4;
+  }
+  input[type='range']::-webkit-slider-thumb {
+    background: var(--gold);
+    border-color: #ffe6c2;
+    box-shadow: 0 0 8px #ecc48a30;
+  }
+  input[type='range']::-moz-range-thumb {
+    background: var(--gold);
+    border-color: #ffe6c2;
+  }
+  .voice {
+    --voice-accent: #efc184;
+    --voice-tint: #ecc48a1f;
+    --voice-glow: #e7ba7266;
+    border-color: #d6b88138;
+    box-shadow: none;
+  }
+  .voice[data-voice='drums'] {
+    --voice-accent: #dec9a7;
+    --voice-tint: #dec9a71f;
+    --voice-glow: #dec9a766;
+  }
+  .voice-number {
+    color: #d0b48a;
+  }
+  .mute-button {
+    background: linear-gradient(135deg, #efd9b616, transparent);
+  }
+  .is-muted .voice-dot {
+    background: #69707b;
+  }
+  .variant-button,
+  .shift-buttons button {
+    background: #030b1580;
+  }
+  .variant-button[aria-pressed='true'],
+  .shift-buttons button:hover:enabled,
+  .mute-button:hover:enabled {
+    background: var(--voice-tint);
+    border-color: var(--voice-accent);
+  }
+  .variant-button[aria-pressed='true'] {
+    color: #ffe3b2;
+    border-color: #ecc48a99;
+    box-shadow: none;
+  }
+  .step {
+    background: linear-gradient(140deg, #f4d7a60d, #f4d7a603);
+    border-color: #a5a8af30;
+  }
+  .step.is-rest {
+    background: #03081130;
+    color: #98938c;
+  }
+  .step.is-active {
+    background: linear-gradient(135deg, #fff0c3, var(--voice-accent));
+    border-color: var(--voice-accent);
+    color: #251d12;
+    box-shadow: 0 0 16px #e6bc7840;
+  }
+  .step.is-active .step-index {
+    color: #604a29;
+  }
+  .step.is-active.is-rest,
+  .is-muted .step.is-active {
+    background: #302c2599;
+    border-color: var(--voice-accent);
+    color: var(--silver);
+    box-shadow: none;
+  }
+  .step.is-active.is-rest .step-index,
+  .is-muted .step.is-active .step-index {
+    color: var(--silver);
+  }
+  .pattern-caption {
+    color: #b3aa9a;
+  }
+  select {
+    color: var(--silver);
+    background-color: #050d18;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23f4dfbc' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  .chord {
+    color: #aaa297;
+  }
+  .chord.is-current {
+    color: #ffe2af;
+    text-shadow: 0 0 12px #ecc48a66;
+  }
+  .instrument-footer {
+    color: #c2b9aa;
+  }
+  meter::-webkit-meter-bar {
+    background: #59647770;
+  }
+  meter::-webkit-meter-optimum-value,
+  meter::-webkit-meter-suboptimum-value {
+    background: linear-gradient(to right, #fff1d4, #e3b772);
+  }
+  meter::-webkit-meter-even-less-good-value {
+    background: var(--accent);
+  }
+  meter::-moz-meter-bar {
+    background: var(--gold);
+  }
+  .scene-footer {
+    color: #e5cfad;
+  }
+  .error {
+    background: #4f3026;
+  }
+}

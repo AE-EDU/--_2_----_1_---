@@ -1,4 +1,5 @@
 export const settings = { tempo: 88, volume: -3, swing: 0.08 }
+export const MAX_DRUM_SHIFT = 3
 
 export const chords = [
   'Dm9',
@@ -194,6 +195,25 @@ const sparseDrums = Array.from({ length: chords.length }, (_, bar) => [
   bar % 4 === 3 ? { snare: 0.15 } : null
 ]).flat()
 
+// shiftDrumAccents — сдвигает хэт и малый внутри такта, сохраняя бочку и райд.
+export function shiftDrumAccents(pattern, shift) {
+  if (shift === 0) return pattern
+  return pattern.map((pulse, step) => {
+    const beat = step % 8
+    const barStart = step - beat
+    const accents = pattern[barStart + ((beat - shift + 8) % 8)]
+    if (!pulse?.kick && !pulse?.ride && !accents?.snare && !accents?.hat) {
+      return null
+    }
+    return {
+      kick: pulse?.kick ?? 0,
+      ride: pulse?.ride ?? 0,
+      snare: accents?.snare ?? 0,
+      hat: accents?.hat ?? 0
+    }
+  })
+}
+
 export const voices = [
   {
     id: 'saxophone',
@@ -236,6 +256,8 @@ export const voices = [
     reverb: 0.06,
     muted: false,
     pendingMuted: null,
+    shift: 0,
+    pendingShift: null,
     variant: 'sparse',
     pendingVariant: null,
     variants: [
@@ -254,4 +276,20 @@ export function getStepLabel(voice, step, pattern = voice.pattern) {
     .filter(([instrument]) => event[instrument])
     .map(([, label]) => label)
     .join('·')
+}
+
+export function getUpcomingDrumAccents(voice, bar) {
+  if (voice.id !== 'drums' || voice.pendingShift == null) return Array(8).fill('')
+  const variant = voice.pendingVariant ?? voice.variant
+  const { pattern } = voice.variants.find(({ id }) => id === variant)
+  const start = (bar * 8) % pattern.length
+  const upcoming = shiftDrumAccents(pattern.slice(start, start + 8), voice.pendingShift)
+
+  return upcoming.map((event, beat) => {
+    const current = voice.pattern[start + beat]
+    const accents = []
+    if (event?.snare && event.snare !== current?.snare) accents.push('М')
+    if (event?.hat && event.hat !== current?.hat) accents.push('Х')
+    return accents.join('·')
+  })
 }
