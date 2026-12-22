@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useRef } from 'react'
 
 export const formatDb = (value) =>
   `${value < 0 ? '−' : ''}${Math.abs(value)} дБ`
@@ -9,7 +9,6 @@ export const voiceControls = [
     min: -36,
     max: 0,
     step: 1,
-    ends: ['Тише', 'Громче'],
     format: formatDb
   },
   {
@@ -18,7 +17,6 @@ export const voiceControls = [
     min: -1,
     max: 1,
     step: 0.05,
-    ends: ['Лево', 'Право'],
     format: (value) =>
       value === 0
         ? 'Центр'
@@ -30,7 +28,6 @@ export const voiceControls = [
     min: 100,
     max: 8000,
     step: 100,
-    ends: ['Темнее', 'Ярче'],
     format: (value) => `${(value / 1000).toLocaleString('ru-RU')} кГц`
   },
   {
@@ -39,7 +36,6 @@ export const voiceControls = [
     min: 0,
     max: 0.6,
     step: 0.01,
-    ends: ['Сухой звук', 'Больше эха'],
     format: (value) => `${Math.round(value * 100)}%`
   },
   {
@@ -48,45 +44,71 @@ export const voiceControls = [
     min: 0,
     max: 1,
     step: 0.01,
-    ends: ['Сухой звук', 'Больше объёма'],
-    format: (value) => `${Math.round(value * 100)}%`,
-    wide: true
+    format: (value) => `${Math.round(value * 100)}%`
   }
 ]
 
-export function ParameterSlider({
-  id,
-  control,
-  value,
-  onChange,
-  className = ''
-}) {
-  const { label, min, max, step, ends, format } = control
-  const fill = `${((value - min) / (max - min)) * 100}%`
-
+export function ParameterSlider({ id, channel, control, value, onChange }) {
+  const { key, label, min, max, step, format } = control
+  const rotary = ['cutoff', 'echo', 'reverb'].includes(key)
+  const drag = useRef(null)
+  const fraction = (value - min) / (max - min)
+  const title = channel ? channel + ' · ' + label : label
+  function grab(event) {
+    if (!rotary || event.button !== 0) return
+    event.preventDefault()
+    const input = event.currentTarget
+    input.focus({ preventScroll: true })
+    input.setPointerCapture(event.pointerId)
+    drag.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      value
+    }
+  }
+  function turn(event) {
+    const from = drag.current
+    if (from?.id !== event.pointerId) return
+    const distance = from.y - event.clientY + event.clientX - from.x
+    const raw = from.value + (distance * (max - min)) / 145
+    const rounded = Number((Math.round(raw / step) * step).toFixed(3))
+    onChange(Math.min(max, Math.max(min, rounded)))
+  }
   return (
-    <div className={`control ${className}`}>
-      <label htmlFor={id}>
-        {label}{' '}
-        <output id={`${id}-value`} htmlFor={id}>
-          {format(value)}
-        </output>
-      </label>
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        data-property={control.key}
-        style={{ '--fill': fill }}
-        onChange={(event) => onChange(event.target.valueAsNumber)}
-      />
-      <div className="range-labels">
-        <span>{ends[0]}</span>
-        <span>{ends[1]}</span>
-      </div>
-    </div>
+    <label
+      className={'control ' + (rotary ? 'dial' : (key ?? 'master'))}
+      htmlFor={id}
+      title={title + ' · ' + format(value)}
+      style={{
+        '--turn': fraction * 270 - 135 + 'deg',
+        '--fill': fraction * 100 + '%'
+      }}
+    >
+      <span className="parameter-name">
+        {key === 'reverb' ? 'Объём' : label}
+      </span>
+      <output htmlFor={id}>{format(value)}</output>
+      <span className="mechanism">
+        {rotary && <i aria-hidden="true" />}
+        <input
+          id={id}
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          aria-label={title}
+          aria-valuetext={format(value)}
+          aria-orientation={key === 'volume' ? 'vertical' : 'horizontal'}
+          onPointerDown={grab}
+          onPointerMove={turn}
+          onLostPointerCapture={() => {
+            drag.current = null
+          }}
+          onChange={(event) => onChange(event.target.valueAsNumber)}
+        />
+      </span>
+    </label>
   )
 }

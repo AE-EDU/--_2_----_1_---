@@ -1,56 +1,27 @@
 <!doctype html>
-<html lang="ru" data-theme="silver">
+<html lang="ru" data-theme="gold">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#07101c" />
+    <meta name="theme-color" content="#230406" />
     <meta
       name="description"
-      content="Космический джаз: саксофон, барабаны и один ритм. Музыкальный инструмент Сдвиг."
+      content="Сдвиг — джазовый синтезатор. Саксофон задаёт траекторию полёта, ритм ударных — скорость."
     />
     <title>Сдвиг — космический джаз</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%236deaff'/%3E%3Cpath d='M6 21L13 11H26M6 26H19L26 16' fill='none' stroke='%23081625' stroke-width='3'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%23720d12'/%3E%3Cpath d='M6 21L13 11H39M6 33H32L40 23' fill='none' stroke='%23ffe3bd' stroke-width='5'/%3E%3C/svg%3E"
     />
     <script type="module" src="/src/main.jsx"></script>
   </head>
   <body>
-    <div class="space" aria-hidden="true">
-      <div class="space-image"></div>
-      <canvas id="starlight"></canvas>
-      <div class="space-shade"></div>
-    </div>
-    <div class="scene-caption" aria-hidden="true">
-      COSMIC<br />JAZZ<br />SYNTH
-    </div>
-    <div class="scene-caption scene-caption-right" aria-hidden="true">
-      MUSIC<br />BEYOND<br />GRAVITY
-    </div>
-    <main class="instrument">
-      <header class="masthead">
-        <div class="brand">
-          <svg viewBox="0 0 48 48" aria-hidden="true">
-            <path d="M6 28 19 10h23M6 40h23l13-18" />
-          </svg>
-          <h1>Сдвиг</h1>
-        </div>
-        <p class="subtitle">Два голоса.<br />Один ритм.</p>
-        <div class="edition">
-          <span>ЭТЮД / 02</span
-          ><span class="edition-name">КОСМИЧЕСКИЙ ДЖАЗ</span>
-        </div>
-      </header>
-
+    <main id="deck" aria-label="Сдвиг — космический джаз">
+      <canvas id="flight" aria-hidden="true"></canvas>
       <div id="performance"></div>
-      <noscript><p class="error">Для работы синтезатора включите JavaScript в браузере.</p></noscript>
+      <noscript
+        >Для работы синтезатора включите JavaScript в браузере.</noscript
+      >
     </main>
-    <footer class="scene-footer">
-      <span>ДЖАЗ НА СВОЕЙ ОРБИТЕ</span>
-      <button id="motion" type="button" aria-pressed="true">
-        <span class="motion-icon" aria-hidden="true">Ⅱ</span
-        ><span class="motion-label">Остановить фон</span>
-      </button>
-    </footer>
   </body>
 </html>

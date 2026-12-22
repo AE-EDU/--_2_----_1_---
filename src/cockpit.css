@@ -1,0 +1,919 @@
+body {
+  display: grid;
+  padding: 0;
+  place-items: center;
+  background: #080506;
+}
+#deck {
+  width: min(100vw, 222dvh);
+  height: min(100dvh, 73vw);
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  background: #140207 url('/images/cockpit.png') center / 100% 100% no-repeat;
+}
+#flight {
+  position: absolute;
+  width: 100%;
+  height: 40%;
+  top: 0;
+  left: 0;
+  clip-path: polygon(
+    0 15%,
+    4.3% 62%,
+    4.5% 68%,
+    4.2% 74%,
+    0 99%,
+    0 0,
+    7.7% 0,
+    15% 70%,
+    15.6% 75%,
+    16.8% 79%,
+    18% 82%,
+    19.8% 83.8%,
+    80% 83.8%,
+    82% 82%,
+    83.3% 79%,
+    84.4% 75%,
+    85.1% 70%,
+    92.4% 0,
+    100% 0,
+    100% 16%,
+    95.7% 63%,
+    95.6% 70%,
+    96.1% 76%,
+    100% 99%,
+    100% 0,
+    0 0
+  );
+}
+.cockpit {
+  position: absolute;
+  inset: 0;
+  font:
+    900 1.3cqw/1 'Roboto Condensed Variable',
+    'Arial Narrow',
+    sans-serif;
+  color: #1d100b;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cockpit button {
+  background: none;
+  border: none;
+  padding: 0;
+  touch-action: manipulation;
+  position: absolute;
+  font: inherit;
+  color: inherit;
+}
+.cockpit button:disabled {
+  opacity: 1;
+}
+.cockpit button:focus-visible {
+  outline: 2px solid #fc941e;
+  outline-offset: 3px;
+}
+.cockpit .open-mixer {
+  left: 10.2%;
+  top: 55.8%;
+  width: 13.8%;
+  height: 3.4%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.48cqw;
+  color: #48190e;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-size: 1.12cqw;
+}
+.open-mixer svg {
+  width: 1.25cqw;
+}
+.music-roll {
+  position: absolute;
+  left: 34.45%;
+  top: 36.45%;
+  width: 46%;
+  height: 23.8%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.roll-pending > * {
+  stroke: #9c150f;
+  stroke-width: 3;
+  stroke-dasharray: 4 4;
+  fill: #ffe2ae;
+}
+.roll-live {
+  filter: drop-shadow(0 0 5px #ff561b);
+}
+.roll-trace {
+  animation: mark linear forwards;
+}
+.roll-trace > *,
+.roll-live > * {
+  stroke: currentColor;
+}
+.roll-trace circle:not([fill='none']),
+.roll-live circle:not([fill='none']) {
+  fill: currentColor;
+}
+@keyframes mark {
+  to {
+    transform: translateX(-255px);
+    opacity: 0.35;
+  }
+}
+.read-head {
+  position: absolute;
+  left: 47.15%;
+  top: 35.9%;
+  height: 25.7%;
+  width: 0.32%;
+  background: linear-gradient(90deg, #6e0000, #fb2e0c 55%, #850409);
+  box-shadow:
+    0.1cqw 0 0.24cqw #6b110656,
+    0 0 0.8cqw #ff2f1677;
+  pointer-events: none;
+}
+.read-head::before,
+.read-head::after {
+  content: '';
+  position: absolute;
+  left: -153%;
+  width: 400%;
+  height: 8%;
+  background: linear-gradient(
+    85deg,
+    #291610,
+    #e6a668 19%,
+    #491a0f 32%,
+    #fff5ce 49%,
+    #56230d 73%,
+    #140704
+  );
+  box-shadow:
+    inset 0 1px 2px #fff,
+    0 0.12cqw 0.15cqw #431d10;
+  border-radius: 30%;
+}
+.read-head::before {
+  top: -5%;
+}
+.read-head::after {
+  bottom: -1%;
+}
+.part-name,
+.roll-status {
+  position: absolute;
+  left: 25.3%;
+  width: 10.1%;
+  transform: scaleX(0.76) skew(-7deg);
+}
+
+.cockpit .part-name {
+  top: 37.7%;
+  height: 8.1%;
+  font-size: min(2.3cqw, 4.35cqh);
+  font-weight: 840;
+  letter-spacing: -0.04em;
+}
+.part-name span {
+  display: block;
+  font-size: 0.62em;
+  margin-top: 0.14em;
+  color: #82200e;
+  letter-spacing: 0.02em;
+}
+.part-drums .part-name {
+  top: 50.1%;
+}
+.open-mixer:hover,
+.part-name:hover,
+.bpm:hover .tempo-value,
+.shift-value:hover {
+  color: #9a100b;
+  text-shadow: 0 0 1cqw #fff;
+}
+.roll-status {
+  top: 46.8%;
+  text-align: center;
+  color: #8d160f;
+  font-size: 1.27cqw;
+  white-space: nowrap;
+}
+.roll-status:has(.beats) {
+  top: 46%;
+}
+.beats {
+  display: flex;
+  justify-content: center;
+  gap: 0.55em;
+  margin-top: 0.16em;
+}
+.beats i {
+  height: 0.33em;
+  width: 0.43em;
+  border-radius: 50%;
+  background: #87492047;
+}
+.beats .current {
+  background: #ab1504;
+  box-shadow: 0 0 0.25em #e56517;
+}
+
+.part-presets {
+  position: absolute;
+  left: 18.5%;
+  top: 66.3%;
+  width: 21%;
+  height: 5.6%;
+  display: flex;
+  gap: 0.35cqw;
+  transform: rotate(-2.2deg);
+}
+.part-drums .part-presets {
+  left: 61.5%;
+  width: 21.1%;
+  transform: rotate(2.2deg);
+}
+.part-presets button {
+  position: relative;
+  flex: 1;
+  font-size: 1.13cqw;
+  padding: 0 0.14cqw;
+  gap: 0.23cqw;
+  border-radius: 0.57cqw;
+}
+.cockpit .waiting {
+  animation: queued 0.52s ease-in-out infinite alternate;
+}
+@keyframes queued {
+  100% {
+    filter: brightness(1.7);
+    opacity: 0.6;
+  }
+}
+.cockpit .finish,
+.cockpit .halt {
+  top: 37.7%;
+  left: 84.95%;
+  width: 4.55%;
+  height: 8.45%;
+  display: grid;
+  place-items: center;
+  border-radius: 22%;
+  color: #ffebc5;
+}
+.cockpit .halt {
+  left: 89.95%;
+}
+
+.halt span,
+.finish span {
+  margin-top: -14%;
+  transform: skew(4deg);
+  filter: drop-shadow(0 0.08cqw 0.12cqw #281106);
+}
+.finish span {
+  font-size: 1.04cqw;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+}
+.halt span {
+  width: 32%;
+  aspect-ratio: 1;
+  background: currentColor;
+}
+.finish:disabled span {
+  opacity: 0.55;
+}
+.finish[aria-pressed='true'] {
+  color: #ffd778;
+  box-shadow: inset 0 0 1.4cqw #ff4108ab;
+}
+.finish:enabled:hover,
+.halt:enabled:hover,
+.wing-arrow:enabled:hover {
+  box-shadow:
+    inset 0 0 1cqw #ffd48588,
+    0 0 0.8cqw #ffc86ecc;
+}
+.finish:enabled:active,
+.halt:enabled:active,
+.wing-arrow:enabled:active {
+  box-shadow: inset 0.1cqw 0.25cqw 0.5cqw #270401bb;
+}
+.cockpit .bpm {
+  position: absolute;
+  top: 49.4%;
+  left: 86.5%;
+  width: 8.9%;
+  height: 7.55%;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  container-type: size;
+}
+.tempo-value {
+  display: grid;
+  text-align: center;
+  font-size: min(30cqw, 62cqh);
+  font-variant-numeric: tabular-nums;
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  transform: scaleX(0.9);
+  min-width: 50%;
+  text-shadow: 0 1px #fff3cc;
+}
+.tempo-value small {
+  font-size: 0.34em;
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+}
+.tempo-wheel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(45cqw, 94cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from -136deg,
+    #451d0d 0 3deg,
+    transparent 3deg 15deg
+  );
+}
+.tempo-wheel i {
+  width: 86%;
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 44% 34%,
+      #4c3730,
+      #1d100e 49%,
+      #100805 59%,
+      transparent 61%
+    ),
+    repeating-conic-gradient(#2c1807 0 3deg, transparent 4deg 9deg),
+    var(--metal);
+  box-shadow:
+    0 0 0 1px #200904,
+    0 3cqw 3cqw #300f03bb,
+    inset 0 1.6cqw 1cqw #fff0bd70;
+}
+.tempo-wheel i::before {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  border: 1px solid #e6b772b3;
+  background: linear-gradient(#ffe49b, #ffbc5f) 50% 0/10% 39% no-repeat;
+  transform: rotate(var(--turn));
+  transition: transform 95ms linear;
+}
+.bpm input {
+  cursor: ns-resize;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  touch-action: none;
+}
+.bpm:focus-within .tempo-wheel i,
+.bpm:hover .tempo-wheel i {
+  outline: 1px solid #ffc966;
+  box-shadow:
+    0 2cqw 3cqw #391106,
+    0 0 7cqw #f0730d;
+}
+.ivories,
+.pads {
+  position: absolute;
+  left: 2.45%;
+  top: 74.3%;
+  width: 38.1%;
+  height: 14.1%;
+  display: flex;
+  gap: 0.22cqw;
+  transform: rotate(-3.5deg) perspective(39cqw) rotateX(26deg);
+}
+.pads {
+  left: 62.3%;
+  top: 74.6%;
+  width: 34.7%;
+  height: 14.3%;
+  gap: 0.65cqw;
+  transform: rotate(4.3deg) perspective(39cqw) rotateX(26deg);
+}
+.cockpit .performance-key {
+  position: relative;
+  flex: 1;
+  background: linear-gradient(
+    90deg,
+    #673611,
+    #dda967 10%,
+    #b78044 79%,
+    #5b2b0d
+  );
+  border-radius: 24% 24% 16% 16% / 15%;
+  transform: skewX(calc(var(--slant) * -0.4));
+  box-shadow:
+    0 1cqw 0 #bd8444,
+    0.08cqw 1.75cqw 0 #864615,
+    0 2.1cqw 0.7cqw #0d0401;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.performance-key span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 4.1cqw;
+  letter-spacing: -0.055em;
+  padding: 0 0.18cqw 0.35cqw 0;
+  text-indent: -0.04em;
+  font-weight: 830;
+  color: #210f04;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      ellipse at 60% 50%,
+      #fcdb9f00 45%,
+      #fff1c759 75%,
+      #c4864caa
+    ),
+    linear-gradient(105deg, #d69a58, #ffdaa6 16%, #f4c27e 74%, #fbe1b9);
+  box-shadow:
+    inset 0 0.2cqw 0.12cqw #fff4df,
+    inset -0.15cqw -0.24cqw 0.13cqw #fff3d4ec,
+    inset 0.08cqw -0.4cqw 0.55cqw #985f25,
+    0 0.32cqw 0.15cqw #814114a3;
+  transition: transform 75ms ease-out;
+}
+.performance-key span::after {
+  content: '';
+  position: absolute;
+  inset: 3% 5%;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 29% 42% at 0% 6%, #fffbefab, transparent 30%),
+    radial-gradient(ellipse 70% 12% at 42% 100%, #fffff5c4, transparent 38%);
+  box-shadow: inset -0.08cqw -0.1cqw 0.08cqw #fff1d340;
+}
+.pads .performance-key {
+  background: #250202;
+  box-shadow:
+    0 1cqw 0 #390204,
+    0 1.67cqw 0 #210003,
+    0 2cqw 0.7cqw #0d0401;
+  border-radius: 17%;
+}
+.pads .performance-key span,
+.performance-key[aria-pressed='true'] span {
+  background:
+    linear-gradient(130deg, #ffffff52, transparent 12% 89%, #ff90723a),
+    radial-gradient(ellipse at 45% 44%, #640608, #420103 72%, #190203);
+  box-shadow:
+    inset 0.06cqw 0.12cqw 0.15cqw #ffd0a2c2,
+    inset -0.08cqw -0.15cqw 0.12cqw #fdbd8cb0,
+    inset 0 0 0.45cqw #370502,
+    0 0.24cqw 0.18cqw #140201;
+  color: #ffe4a8;
+}
+.cockpit .performance-key:hover span {
+  filter: brightness(1.1);
+}
+.cockpit .performance-key[aria-pressed='true'] span {
+  transform: translateY(1.12cqw);
+  background: radial-gradient(
+    ellipse at 50% 96%,
+    #ff790b,
+    #cc0b03 43%,
+    #890405 77%,
+    #550002
+  );
+  color: #fff3bc;
+  box-shadow:
+    inset 0 0.08cqw 0.25cqw #ffdac1,
+    inset 0 -0.19cqw 0.1cqw #ffdd75,
+    0 0.2cqw 1cqw #ff4108;
+  text-shadow: 0 0 0.6cqw #ffbf53;
+}
+.performance-key[aria-pressed='true']::after {
+  content: '';
+  width: 2.3cqw;
+  height: 2.3cqw;
+  background: radial-gradient(#fffeac, #ff7918a8 28%, transparent 70%);
+  position: absolute;
+  bottom: -45%;
+  left: calc(50% - 1.15cqw);
+  mix-blend-mode: screen;
+}
+.cockpit .stick {
+  width: 7.3%;
+  left: 46.7%;
+  bottom: 17.7%;
+
+  height: calc(20% + var(--tilt) * 1.45%);
+  transition: height 190ms ease-out;
+  cursor: grab;
+  touch-action: none;
+  filter: drop-shadow(0.2cqw 0.19cqw 0.14cqw #35140979);
+}
+.cockpit .stick:active {
+  transition: none;
+  cursor: grabbing;
+}
+.shaft,
+.knob {
+  position: absolute;
+  pointer-events: none;
+}
+.shaft {
+  bottom: 0;
+  top: 28%;
+  width: 32%;
+  left: 34%;
+  border-radius: 0 0 12% 12%;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      #44230959 0 0.067cqw,
+      transparent 0.08cqw 0.2cqw
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      #f3cb919e 0 0.07cqw,
+      transparent 0.08cqw 0.22cqw
+    ),
+    linear-gradient(
+      90deg,
+      #301500,
+      #fbb967 18%,
+      #ffebca 31%,
+      #a47240 57%,
+      #381e08 89%,
+      #dea66e
+    );
+  box-shadow: inset 0 -1cqw 0.4cqw #180805;
+}
+.knob {
+  transform: scale(calc(1 - var(--tilt) * 0.046));
+  transition: transform 190ms ease-out;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    inset 0.22cqw 0.13cqw 0.22cqw #ffeab5b5,
+    inset 0 -0.16cqw 0.4cqw #2b0202;
+  background:
+    linear-gradient(
+      -17deg,
+      transparent 43%,
+      #a86e37 44%,
+      #f5c27d 45%,
+      #ffe1a3 53%,
+      #fffbc9 54%,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse 17% 8% at 32% 17%,
+      white,
+      #fff1dbdd 32%,
+      transparent 78%
+    ),
+    radial-gradient(ellipse 47% 20% at 60% 83%, #160000cc, transparent 71%),
+    radial-gradient(
+      circle at 48% 49%,
+      #6d0203 5%,
+      #400005 61%,
+      #ad3719 67%,
+      #270201 70%
+    );
+}
+.stick:active .knob {
+  transition: none;
+}
+.knob::after {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  box-shadow:
+    inset 0.08cqw 0.12cqw 0.05cqw #fff1bb9c,
+    inset -0.08cqw -0.1cqw 0.06cqw #f7c59270;
+}
+.stick:hover .knob {
+  filter: brightness(1.3);
+}
+.cockpit .shift-value {
+  top: 83.3%;
+  width: 7.2%;
+  left: 46.75%;
+  display: grid;
+  justify-items: center;
+  font-size: min(2.2cqw, 4.2cqh);
+  text-transform: uppercase;
+  letter-spacing: -0.05em;
+  transform: scaleX(0.85) skew(-4deg);
+}
+.shift-value output {
+  color: #860912;
+  font-size: min(3.12cqw, 5.85cqh);
+  font-weight: 900;
+}
+.cockpit .wing-arrow {
+  top: 89%;
+  height: 6.7%;
+  width: 6.1%;
+  border-radius: 28%;
+}
+
+.wing-arrow svg {
+  height: 78%;
+  width: 87%;
+  position: absolute;
+  top: 3%;
+  left: 7%;
+  padding: 0.2cqw;
+  border-radius: 28%;
+  background: linear-gradient(130deg, #ffdfa4, #ffebc1, #e1ae6e);
+  box-shadow:
+    inset 0 0.11cqw 0.15cqw #fff9d8,
+    0 0.2cqw 0.12cqw #521f0c;
+  fill: #1b0905;
+}
+.earlier {
+  left: 41.45%;
+}
+.earlier svg {
+  transform: rotateX(180deg);
+  background: linear-gradient(45deg, #ffdfa4, #ffebc1, #e1ae6e);
+}
+.later {
+  left: 53.42%;
+}
+.wing-arrow:disabled svg {
+  fill: #926845;
+}
+.wing-arrow:active svg {
+  top: 8%;
+}
+.flight-error {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  background: #511511;
+  padding: 1em;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cockpit .waiting {
+    animation: none;
+    text-decoration: underline;
+  }
+  .roll-trace {
+    display: none;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  #deck {
+    height: min(100dvh, 220vw);
+    min-height: 120vw;
+    background:
+      linear-gradient(90deg, #180403c4, #5b150500 22% 78%, #180403c4),
+      repeating-linear-gradient(
+        178deg,
+        #541e0e,
+        #411508 1px,
+        #2d0b06 3px,
+        #360f04 5px
+      );
+  }
+  #deck::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 16%;
+    background: url('/images/cockpit.png') top / 100% 100% no-repeat;
+    clip-path: inset(0 0 66.3%);
+  }
+  #flight {
+    height: 33.6%;
+  }
+  .cockpit::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 39%;
+    width: 22%;
+    aspect-ratio: 1.55;
+    background: url('/images/cockpit.png') 10.5% 47.6% / 575% 520%;
+    border-radius: 0 0 2cqw 2cqw;
+    border: 2px solid #764623;
+    box-shadow: 0 0.4cqw 0.7cqw #120400;
+  }
+  .cockpit {
+    background: linear-gradient(
+      transparent 28%,
+      #160a07 28.1%,
+      #ffde9a 28.4%,
+      #241007 28.8%,
+      #aa7041 29%,
+      #fde2b9 31%,
+      #ffe8c7 42%,
+      #ddb179 45%,
+      #381e14 46%,
+      #ffddaf 46.3%,
+      #33120a 46.7%,
+      transparent 47%
+    );
+  }
+  .music-roll {
+    top: 30%;
+    left: 28%;
+    width: 70%;
+    height: 15%;
+  }
+  .read-head {
+    top: 29%;
+    left: 47.1%;
+    height: 17%;
+    width: 0.66%;
+  }
+  .cockpit .part-name,
+  .roll-status {
+    width: 27%;
+    left: 0;
+    font-size: 5.4cqw;
+  }
+  .cockpit .part-name {
+    top: 29.5%;
+    height: 6.5%;
+  }
+  .part-drums .part-name {
+    top: 38.6%;
+    height: 6.5%;
+  }
+  .roll-status,
+  .roll-status:has(.beats) {
+    top: 36.6%;
+    font-size: 3.6cqw;
+  }
+  .roll-status:has(.beats) {
+    top: 36.1%;
+  }
+  .cockpit .open-mixer,
+  .cockpit .bpm,
+  .cockpit .finish,
+  .cockpit .halt,
+  .cockpit .wing-arrow {
+    top: 47.8%;
+    height: 5.8%;
+    width: 12%;
+    border: 1px solid #ca9161;
+    border-radius: 2cqw;
+    background: linear-gradient(#651613, #320403);
+    box-shadow:
+      inset 0 1px 2px #ffd79a8c,
+      0 0.6cqw 0.55cqw #160300;
+    color: #ffe3b6;
+    font-size: 4.3cqw;
+    transform: none;
+  }
+  .cockpit .open-mixer {
+    left: 4%;
+    width: 31%;
+    font-size: 3.8cqw;
+    letter-spacing: 0.05em;
+  }
+  .open-mixer svg {
+    width: 4.2cqw;
+  }
+  .cockpit .finish {
+    left: 37%;
+  }
+  .cockpit .halt {
+    left: 51%;
+  }
+  .finish span {
+    font-size: 3cqw;
+  }
+  .finish span,
+  .halt span {
+    margin-top: 0;
+    transform: none;
+  }
+  .cockpit .bpm {
+    left: 65%;
+    width: 31%;
+  }
+  .tempo-value {
+    text-shadow: 0 1px #210001;
+  }
+  .tempo-wheel {
+    background: repeating-conic-gradient(
+      #ffd28b 0 3deg,
+      transparent 3deg 15deg
+    );
+  }
+  .part-presets,
+  .part-drums .part-presets {
+    left: 28%;
+    top: 55%;
+    width: 68%;
+    height: 5%;
+    gap: 1.6cqw;
+    transform: none;
+  }
+  .part-drums .part-presets {
+    top: 72.5%;
+  }
+  .part-presets::before {
+    content: '';
+    position: absolute;
+    right: 104%;
+    width: 34%;
+    height: 100%;
+    border-radius: 2cqw;
+    background: url('/images/cockpit.png') 1.6% 71% / 540% 980%;
+  }
+  .part-drums .part-presets::before {
+    background-position: 98% 72%;
+  }
+  .part-presets button {
+    font-size: 3.35cqw;
+    gap: 0.55cqw;
+    border-radius: 1.8cqw;
+  }
+  .ivories,
+  .pads {
+    left: 4%;
+    width: 92%;
+    top: 61%;
+    height: 9.5%;
+    transform: none;
+    gap: 1cqw;
+  }
+  .pads {
+    top: 78.5%;
+    gap: 1.8cqw;
+  }
+  .cockpit .performance-key {
+    transform: none;
+  }
+  .performance-key span {
+    font-size: 7.5cqw;
+  }
+  .cockpit .stick {
+    width: 12%;
+    left: 29%;
+    bottom: 1.3%;
+    height: calc(8.65% + var(--tilt) * 0.61%);
+  }
+  .cockpit .shift-value {
+    color: #ffdd9c;
+    top: 91%;
+    width: 23%;
+    left: 46%;
+    font-size: 4.4cqw;
+  }
+  .shift-value output {
+    font-size: 5.7cqw;
+    color: #fff3dc;
+  }
+  .cockpit .wing-arrow {
+    top: 91%;
+    width: 18%;
+    height: 7%;
+    font-size: 6cqw;
+  }
+  .earlier {
+    left: 4%;
+  }
+  .later {
+    left: 78%;
+  }
+
+  .wing-arrow svg {
+    position: static;
+    width: 60%;
+    height: 68%;
+    fill: #ffe4a3;
+    background: none;
+    box-shadow: none;
+  }
+}

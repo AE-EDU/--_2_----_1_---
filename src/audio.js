@@ -1,187 +1,234 @@
 import * as Tone from 'tone'
-import { createSaxophone, createDrums } from './instruments.js'
-import { MAX_DRUM_SHIFT, shiftDrumAccents } from './patterns.js'
+import { instruments } from './instruments.js'
+import {
+  arrange,
+  chords,
+  initialScore,
+  MAX_DRUM_SHIFT,
+  settings,
+  tempoRange,
+  voices,
+  voiceForKey
+} from './patterns.js'
 
-function clearPending(voice) {
-  voice.pendingVariant = null
-  voice.pendingMuted = null
-  if (voice.id === 'drums') voice.pendingShift = null
+function scoreWithTracks(options) {
+  return { ...options, tracks: arrange(options) }
 }
 
-// SynthEngine — синхронизирует партии, обработку и завершение исполнения.
+// SynthEngine — синхронизирует вступления и выходы партий с общей тактовой сеткой.
 export class SynthEngine {
-  constructor(voices, settings, { onStep, onStateChange, onVoiceChange }) {
-    this.voices = voices
-    this.settings = settings
-    this.onStep = onStep
-    this.onStateChange = onStateChange
-    this.onVoiceChange = onVoiceChange
-    this.initialSettings = { ...settings }
-    this.initialVoices = voices.map((voice) => ({ ...voice }))
+  constructor({ onFrame, onChange, onHit }) {
+    this.onFrame = onFrame
+    this.onChange = onChange
+    this.onHit = onHit
     this.channels = new Map()
     this.nodes = []
     this.state = 'stopped'
     this.playbackId = 0
     this.stopping = Promise.resolve()
-    this.visible = !document.hidden
-    this.context = null
-    this.tailTimer = null
+    this.liveNotes = new Map()
+    this.defaults()
+  }
+
+  defaults() {
+    this.settings = { ...settings }
+    this.voices = voices.map((voice) => ({ ...voice }))
+    this.score = scoreWithTracks(initialScore)
+    this.next = this.score
   }
 
   get playing() {
-    return ['playing', 'ending', 'tail'].includes(this.state)
+    return this.state === 'playing' || this.state === 'ending'
   }
 
-  setState(state) {
+  snapshot() {
+    return {
+      state: this.state,
+      panels: this.voices.map((voice) => ({ ...voice })),
+      mix: { ...this.settings },
+      score: this.score,
+      next: this.next
+    }
+  }
+
+  update(state = this.state) {
     this.state = state
-    this.onStateChange(state)
+    this.onChange(this.snapshot())
   }
 
   async createGraph() {
     this.gate = new Tone.Gain(0)
     this.volume = new Tone.Volume(this.settings.volume)
-    // Калибровка уровня тихих семплов с запасом на суммирование голосов.
-    this.outputGain = new Tone.Gain(Tone.dbToGain(6))
-    // Жёсткое колено и быстрая атака удерживают пики при суммировании в один канал.
-    this.limiter = new Tone.Compressor({
+    const output = new Tone.Gain(Tone.dbToGain(6))
+    const limiter = new Tone.Compressor({
       threshold: -6,
       ratio: 20,
       knee: 0,
       attack: 0.001,
       release: 0.1
     }).toDestination()
+    const room = new Tone.Freeverb({
+      roomSize: 0.55,
+      dampening: 4500,
+      wet: 1
+    }).connect(this.gate)
     this.meter = new Tone.Meter({ normalRange: false, smoothing: 0.7 })
-    this.gate.chain(this.volume, this.outputGain, this.limiter)
-    this.limiter.connect(this.meter)
-    this.nodes.push(
-      this.gate,
-      this.volume,
-      this.outputGain,
-      this.limiter,
-      this.meter
-    )
-
-    const playbackId = this.playbackId
+    this.gate.chain(this.volume, output, limiter)
+    limiter.connect(this.meter)
+    this.nodes.push(this.gate, this.volume, output, limiter, this.meter, room)
     const pending = []
-
-    this.voices.forEach((voice) => {
-      const instrument =
-        voice.id === 'saxophone' ? createSaxophone() : createDrums()
-      this.nodes.push(...instrument.nodes)
-      pending.push(instrument.ready)
-      instrument.setMode(voice.mode)
-      // Гасим вход голоса, оставляя уже возникшие эхо и реверберацию.
-      const input = new Tone.Gain(voice.muted ? 0 : 1)
+    for (const voice of this.voices) {
+      const create = instruments[voice.id]
+      const instrument = create()
+      const live = voice.drum || voice.id === 'saxophone' ? create() : null
+      for (const source of [instrument, live].filter(Boolean)) {
+        this.nodes.push(...source.nodes)
+        if (source.ready) pending.push(source.ready)
+        if (voice.mode) source.setMode(voice.mode)
+      }
+      const input = new Tone.Gain(voice.enabled ? 1 : 0)
       const highpass = new Tone.Filter(
         voice.id === 'saxophone' ? 120 : 32,
         'highpass'
       )
       const filter = new Tone.Filter(voice.cutoff, 'lowpass')
-      const reverb = new Tone.Freeverb({
-        roomSize: 0.55,
-        dampening: 4500,
-        wet: voice.reverb
-      })
       const delay = new Tone.FeedbackDelay({
         delayTime: '8n.',
         feedback: 0.2,
         wet: voice.echo
       })
-      const channel = new Tone.Channel({
-        volume: voice.volume,
-        pan: voice.pan
-      })
-
+      const channel = new Tone.Channel({ volume: voice.volume, pan: voice.pan })
+      const send = new Tone.Gain(voice.reverb)
       instrument.connect(input)
-      input.chain(highpass, filter)
-      filter.chain(reverb, delay, channel, this.gate)
-      this.nodes.push(input, highpass, filter, reverb, delay, channel)
+      live?.connect(highpass)
+      input.chain(highpass, filter, delay, channel, this.gate)
+      channel.chain(send, room)
+      this.nodes.push(input, highpass, filter, delay, channel, send)
       this.channels.set(voice.id, {
         instrument,
+        live,
         input,
-        highpass,
         filter,
-        reverb,
         delay,
-        channel
+        channel,
+        send
       })
-    })
+    }
 
+    const steps = Array.from({ length: chords.length * 8 }, (_, i) => i)
     const sequence = new Tone.Sequence(
-      (time, step) => {
-        if (!this.playing || this.state === 'tail') return
-        if (step === 0 && this.state === 'ending' && this.hasPlayed) {
-          this.beginTail(time)
-          return
-        }
-        this.hasPlayed = true
-        if (step === 0) this.cycle += 1
-        const cycle = this.cycle
-
-        const frames = this.voices.map((voice) => {
-          const patternChanged =
-            step % 8 === 0 &&
-            (voice.pendingVariant !== null || voice.pendingShift != null)
-          const mutedChanged = step % 8 === 0 && voice.pendingMuted !== null
-          if (patternChanged) {
-            this.applyPattern(
-              voice,
-              voice.pendingVariant ?? voice.variant,
-              voice.pendingShift ?? voice.shift
-            )
-          }
-          if (mutedChanged) this.applyMuted(voice, voice.pendingMuted, time)
-          const event = voice.pattern[step]
-          if (event && !voice.muted) {
-            this.channels.get(voice.id).instrument.play(event, time)
-          }
-          return {
-            id: voice.id,
-            pattern: voice.pattern,
-            changed: patternChanged || mutedChanged
-          }
-        })
-
-        if (!this.visible) return
-        Tone.getDraw().schedule(() => {
-          if (!this.playing || playbackId !== this.playbackId) return
-          frames.forEach(({ id, pattern, changed }) => {
-            this.onStep(id, step, pattern, cycle)
-            if (changed) this.onVoiceChange(id)
-          })
-        }, time)
-      },
-      this.voices[0].pattern.map((_, index) => index),
+      (time, step) => this.playStep(time, step),
+      steps,
       '8n'
     ).start(0)
     this.nodes.push(sequence)
     await Promise.all(pending)
   }
 
-  async start() {
-    if (this.state !== 'stopped') return
-    const playbackId = ++this.playbackId
-    this.setState('starting')
+  playStep(time, step) {
+    if (!this.playing) return
+    if (step === 0 && this.state === 'ending' && this.cycle) {
+      this.beginTail(time)
+      return
+    }
+    if (step === 0) this.cycle++
+    let changed = false
+    if (step % 8 === 0) {
+      changed = this.score !== this.next
+      this.score = this.next
+      for (const voice of this.voices) {
+        if (voice.pending === null) continue
+        this.enable(voice, voice.pending, time)
+        changed = true
+      }
+      if (!this.voices.some((voice) => voice.enabled)) {
+        Tone.getTransport().stop(time)
+        this.onFrame(null)
+        this.update('stopped')
+        this.scheduleIdle()
+        return
+      }
+    }
+    const drums = {}
+    let melody
+    for (const voice of this.voices) {
+      if (!voice.enabled) continue
+      const event = this.score.tracks[voice.id][step]
+      if (!event) continue
+      this.channels.get(voice.id).instrument.play(event, time)
+      if (voice.drum) Object.assign(drums, event)
+      if (voice.id === 'saxophone') melody = event
+    }
+    if (document.hidden) return
+    const id = this.playbackId
+    const frame = { step, bar: Math.floor(step / 8), cycle: this.cycle }
+    Tone.getDraw().schedule(() => {
+      if (!this.playing || id !== this.playbackId) return
+      if (changed) this.update()
+      this.onFrame(frame)
+      if (melody) this.onHit('saxophone', melody)
+      if (Object.keys(drums).length) this.onHit('drums', drums)
+    }, time)
+  }
 
-    try {
-      await this.stopping
-      if (playbackId !== this.playbackId) return
-      this.context = Tone.getContext()
-      await this.context.resume()
-      if (playbackId !== this.playbackId) return
-
+  async prepare() {
+    const playbackId = this.playbackId
+    this.context = Tone.getContext()
+    await this.context.resume()
+    if (playbackId !== this.playbackId) return
+    if (!this.ready) {
       const transport = Tone.getTransport()
       transport.bpm.value = this.settings.tempo
-      transport.position = 0
       transport.swing = this.settings.swing
       transport.swingSubdivision = '8n'
-      this.hasPlayed = false
-      this.cycle = 0
-      await this.createGraph()
+      this.ready = this.createGraph()
+    }
+    await this.ready
+  }
+
+  enable(voice, enabled, time) {
+    voice.enabled = enabled
+    voice.pending = null
+    const gain = this.channels.get(voice.id)?.input.gain
+    if (!gain) return
+    if (time == null) gain.value = enabled ? 1 : 0
+    else
+      gain.rampTo(
+        enabled ? 1 : 0,
+        0.012,
+        Math.max(time - 0.012, this.context.immediate())
+      )
+  }
+
+  async toggle(id) {
+    if (this.state === 'tail' || this.state === 'stopping') return
+    const voice = this.voices.find((item) => item.id === id)
+    if (!voice) return
+    if (this.playing && this.cycle > 0) {
+      voice.pending = voice.pending === null ? !voice.enabled : null
+      this.update()
+      return
+    }
+    this.enable(voice, !voice.enabled)
+    if (this.state === 'starting' || this.playing) {
+      this.update()
+      return
+    }
+    clearTimeout(this.idleTimer)
+    const playbackId = this.playbackId
+    this.update('starting')
+    try {
+      await this.prepare()
       if (playbackId !== this.playbackId) return
-      this.setState('playing')
+      if (!this.voices.some((item) => item.enabled)) {
+        this.update('stopped')
+        this.scheduleIdle()
+        return
+      }
+      this.cycle = 0
       this.gate.gain.rampTo(1, 0.02)
-      transport.start('+0.05')
+      this.update('playing')
+      Tone.getTransport().start('+0.04', 0)
     } catch (error) {
       if (playbackId !== this.playbackId) return
       await this.stop()
@@ -189,19 +236,105 @@ export class SynthEngine {
     }
   }
 
+  setScore(property, value) {
+    if (this.state === 'tail' || this.state === 'stopping') return
+    if (
+      property === 'shift' &&
+      (!Number.isInteger(value) || Math.abs(value) > MAX_DRUM_SHIFT)
+    )
+      return
+    if (this.next[property] === value) return
+    const options = {
+      melody: this.next.melody,
+      rhythm: this.next.rhythm,
+      shift: this.next.shift,
+      [property]: value
+    }
+    this.next = Object.keys(options).every(
+      (key) => options[key] === this.score[key]
+    )
+      ? this.score
+      : scoreWithTracks(options)
+    if (!this.playing) this.score = this.next
+    this.update()
+  }
+
+  getPosition() {
+    const transport = Tone.getTransport()
+    return (
+      (transport.getTicksAtTime(this.context.immediate()) * 2) / transport.PPQ
+    )
+  }
+
+  async press(key) {
+    if (['tail', 'stopping'].includes(this.state) || this.liveNotes.has(key))
+      return
+    clearTimeout(this.idleTimer)
+    const id = voiceForKey(key)
+    const token = {}
+    this.liveNotes.set(key, token)
+    const playbackId = this.playbackId
+    try {
+      await this.prepare()
+      if (playbackId !== this.playbackId || this.state === 'tail') return
+      const live = this.channels.get(id).live
+      const time = this.context.immediate() + 0.005
+      this.gate.gain.rampTo(1, 0.012, time)
+      if (id === 'saxophone') {
+        live.attack(key, time)
+        if (this.liveNotes.get(key) === token) token.attack = time
+        else live.release(key, time + 0.14)
+        this.onHit(id, { note: key })
+      } else {
+        const event = { [key]: key === 'hat' ? 0.45 : 0.76 }
+        live.play(event, time)
+        this.onHit('drums', event)
+      }
+    } catch (error) {
+      if (playbackId !== this.playbackId) return
+      await this.stop()
+      throw error
+    }
+  }
+
+  release(key) {
+    const token = this.liveNotes.get(key)
+    if (!token) return
+    this.liveNotes.delete(key)
+    if (token.attack != null) {
+      this.channels
+        .get('saxophone')
+        .live.release(
+          key,
+          Math.max(token.attack + 0.12, this.context.immediate())
+        )
+    }
+    this.scheduleIdle()
+  }
+
+  scheduleIdle() {
+    clearTimeout(this.idleTimer)
+    if (!this.liveNotes.size && this.state === 'stopped')
+      this.idleTimer = setTimeout(() => this.stop(), 4500)
+  }
+
   finish() {
-    if (this.state === 'playing') this.setState('ending')
-    else if (this.state === 'ending') this.setState('playing')
+    if (this.playing)
+      this.update(this.state === 'ending' ? 'playing' : 'ending')
+  }
+
+  clearParts() {
+    this.next = this.score
+    for (const voice of this.voices) {
+      voice.enabled = false
+      voice.pending = null
+    }
   }
 
   beginTail(time) {
     Tone.getTransport().stop(time)
-    this.setState('tail')
-    this.voices.forEach((voice) => {
-      clearPending(voice)
-      this.onVoiceChange(voice.id)
-      this.onStep(voice.id, -1)
-    })
+    this.clearParts()
+    this.update('tail')
     this.gate.gain.setValueAtTime(1, time + 1)
     this.gate.gain.linearRampToValueAtTime(0, time + 4)
     this.tailTimer = setTimeout(
@@ -213,169 +346,88 @@ export class SynthEngine {
   stop() {
     if (this.state === 'stopping') return this.stopping
     const playbackId = ++this.playbackId
+    this.ready = null
+    this.clearParts()
+    this.liveNotes.clear()
+    clearTimeout(this.idleTimer)
     clearTimeout(this.tailTimer)
-    this.tailTimer = null
-    Tone.getTransport().stop()
-    Tone.getDraw().cancel(0)
-    this.voices.forEach((voice) => {
-      clearPending(voice)
-      this.onVoiceChange(voice.id)
-      this.onStep(voice.id, -1)
-    })
-
-    const nodes = this.nodes.splice(0)
-    const gate = this.gate
-    const context = this.context
-    this.channels.clear()
-    this.meter = null
-    this.gate = null
-    this.volume = null
-    this.outputGain = null
-    this.limiter = null
-    if (!nodes.length) {
-      this.setState('stopped')
+    this.onFrame(null)
+    if (this.context) {
+      Tone.getTransport().stop()
+      Tone.getDraw().cancel(0)
+    }
+    if (!this.nodes.length) {
+      this.update('stopped')
       return this.stopping
     }
-
-    this.setState('stopping')
-    gate.gain.rampTo(0, 0.03)
+    const nodes = this.nodes.splice(0)
+    this.channels.clear()
+    this.meter = null
+    this.volume = null
+    this.update('stopping')
+    this.gate.gain.rampTo(0, 0.03, this.context.immediate())
+    this.gate = null
     this.stopping = new Promise((resolve) => {
       setTimeout(
         () => {
           nodes.forEach((node) => node.dispose())
           resolve()
         },
-        (context.lookAhead + 0.05) * 1000
+        (this.context.lookAhead + 0.05) * 1000
       )
     }).then(async () => {
-      await context.rawContext.suspend()
-      if (playbackId === this.playbackId) this.setState('stopped')
+      if (playbackId !== this.playbackId) return
+      await this.context.rawContext.suspend()
+      this.update('stopped')
     })
     return this.stopping
   }
 
-  applyPattern(voice, id, shift = voice.shift) {
-    const variant = voice.variants.find((item) => item.id === id)
-    voice.variant = variant.id
-    voice.pattern = variant.pattern
-    voice.pendingVariant = null
-    if (voice.id === 'drums') {
-      voice.shift = shift
-      voice.pendingShift = null
-      voice.pattern = shiftDrumAccents(variant.pattern, shift)
-    }
-  }
-
-  setDrumShift(value) {
-    if (!Number.isInteger(value) || Math.abs(value) > MAX_DRUM_SHIFT) return
-    if (['starting', 'tail', 'stopping'].includes(this.state)) return
-    const voice = this.voices.find((item) => item.id === 'drums')
-    if (!voice) return
-    if (this.playing) {
-      voice.pendingShift = value === voice.shift ? null : value
-    } else {
-      this.applyPattern(voice, voice.variant, value)
-      this.onStep(voice.id, -1)
-    }
-    this.onVoiceChange(voice.id)
-  }
-
-  applyMuted(voice, muted, time) {
-    voice.muted = muted
-    voice.pendingMuted = null
-    this.channels
-      .get(voice.id)
-      ?.input.gain.rampTo(muted ? 0 : 1, 0.035, time)
-  }
-
-  setVariant(id, value) {
-    const voice = this.voices.find((item) => item.id === id)
-    if (!voice?.variants.some((item) => item.id === value)) return
-    if (this.state === 'tail' || this.state === 'stopping') return
-    if (this.playing) {
-      voice.pendingVariant = value === voice.variant ? null : value
-    } else {
-      this.applyPattern(voice, value)
-      this.onStep(id, -1)
-    }
-    this.onVoiceChange(id)
-  }
-
   reset() {
     if (this.state !== 'stopped') return
-    Object.assign(this.settings, this.initialSettings)
-    this.voices.forEach((voice, index) => {
-      Object.assign(voice, this.initialVoices[index])
-      this.onVoiceChange(voice.id)
-      this.onStep(voice.id, -1)
-    })
-  }
-
-  setVisible(visible) {
-    this.visible = visible
-    if (!visible && this.context) Tone.getDraw().cancel(0)
-    if (visible) this.voices.forEach((voice) => this.onVoiceChange(voice.id))
+    if (this.ready) this.stop()
+    this.defaults()
+    this.update()
   }
 
   setVoice(id, property, value) {
     const voice = this.voices.find((item) => item.id === id)
     if (!voice) return
-    if (property === 'muted') {
-      if (['starting', 'tail', 'stopping'].includes(this.state)) return
-      if (this.playing) {
-        voice.pendingMuted = value === voice.muted ? null : value
-      } else {
-        this.applyMuted(voice, value)
-      }
-      this.onVoiceChange(id)
-      return
-    }
     voice[property] = value
     const nodes = this.channels.get(id)
-    if (!nodes) return
-
-    if (property === 'mode') nodes.instrument.setMode(value)
-    if (property === 'volume') nodes.channel.volume.rampTo(value, 0.04)
-    if (property === 'pan') nodes.channel.pan.rampTo(value, 0.04)
-    if (property === 'cutoff') nodes.filter.frequency.rampTo(value, 0.04)
-    if (property === 'echo') nodes.delay.wet.rampTo(value, 0.04)
-    if (property === 'reverb') nodes.reverb.wet.rampTo(value, 0.04)
+    if (nodes) {
+      if (property === 'mode') {
+        nodes.instrument.setMode(value)
+        nodes.live.setMode(value)
+      }
+      if (property === 'volume') nodes.channel.volume.rampTo(value, 0.04)
+      if (property === 'pan') nodes.channel.pan.rampTo(value, 0.04)
+      if (property === 'cutoff') nodes.filter.frequency.rampTo(value, 0.04)
+      if (property === 'echo') nodes.delay.wet.rampTo(value, 0.04)
+      if (property === 'reverb') nodes.send.gain.rampTo(value, 0.04)
+    }
+    this.update()
   }
 
   setTempo(value) {
-    this.settings.tempo = value
-    if (this.playing) Tone.getTransport().bpm.rampTo(value, 0.1)
+    if (!Number.isFinite(value)) return
+    const tempo = Math.max(
+      tempoRange.min,
+      Math.min(tempoRange.max, Math.round(value))
+    )
+    if (tempo === this.settings.tempo) return
+    this.settings.tempo = tempo
+    if (this.ready) Tone.getTransport().bpm.rampTo(tempo, 0.1)
+    this.update()
   }
 
   setVolume(value) {
     this.settings.volume = value
-    if (this.playing) this.volume.volume.rampTo(value, 0.04)
+    this.volume?.volume.rampTo(value, 0.04)
+    this.update()
   }
 
   getLevel() {
     return this.meter ? this.meter.getValue() : -Infinity
-  }
-
-  dispose() {
-    this.playbackId += 1
-    clearTimeout(this.tailTimer)
-    this.tailTimer = null
-    this.voices.forEach(clearPending)
-    if (this.context) {
-      Tone.getTransport().stop()
-      Tone.getDraw().cancel(0)
-    }
-    this.nodes.splice(0).forEach((node) => node.dispose())
-    this.channels.clear()
-    this.meter = null
-    this.gate = null
-    this.volume = null
-    this.outputGain = null
-    this.limiter = null
-    if (this.context) {
-      const context = this.context
-      this.stopping = this.stopping.then(() => context.rawContext.suspend())
-    }
-    this.setState('stopped')
   }
 }

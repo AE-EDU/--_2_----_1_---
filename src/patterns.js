@@ -1,5 +1,17 @@
-export const settings = { tempo: 88, volume: -3, swing: 0.08 }
+export const settings = { tempo: 88, volume: -3, swing: 0.16 }
+export const tempoRange = { min: 50, max: 150, step: 1 }
 export const MAX_DRUM_SHIFT = 3
+export const saxNotes = ['D4', 'E4', 'F4', 'G4', 'A4', 'Bb4', 'C5', 'D5']
+export const drumNames = ['kick', 'snare', 'hat', 'ride']
+export const eighths = { '8n': 1, '4n': 2, '4n.': 3, '2n.': 6 }
+
+export function soundingNote(pattern, step) {
+  for (let i = step; i >= 0 && i > step - 6; i--) {
+    const note = pattern[i]
+    if (note) return step - i < eighths[note.duration] ? note.note : null
+  }
+  return null
+}
 
 export const chords = [
   'Dm9',
@@ -90,17 +102,6 @@ const saxophone = [
     (note) => note && { note: note[0], duration: note[1], velocity: note[2] }
   )
 
-const drums = Array.from({ length: chords.length }, (_, bar) => [
-  { kick: 0.68, hat: bar % 4 === 0 ? 0 : 0.24, ride: bar % 4 === 0 ? 0.22 : 0 },
-  { hat: 0.13 },
-  { snare: 0.62, hat: 0.23 },
-  { hat: 0.14, kick: bar % 2 === 1 ? 0.27 : 0 },
-  { kick: 0.49, hat: 0.25 },
-  { hat: 0.13, kick: bar % 2 === 0 ? 0.3 : 0 },
-  { snare: 0.68, hat: 0.24 },
-  { hat: 0.16, snare: bar % 4 === 3 ? 0.22 : 0 }
-]).flat()
-
 const saxophoneVariation = [
   [
     null,
@@ -184,16 +185,128 @@ const saxophoneVariation = [
       }
   )
 
-const sparseDrums = Array.from({ length: chords.length }, (_, bar) => [
-  { kick: 0.54, ride: bar % 4 === 0 ? 0.18 : 0 },
-  null,
-  { hat: 0.16 },
-  null,
-  { snare: 0.38 },
-  null,
-  { hat: 0.18 },
-  bar % 4 === 3 ? { snare: 0.15 } : null
-]).flat()
+const orbit = [
+  [
+    [1, 'D4', '8n', 0.46],
+    [2, 'F4', '8n', 0.55],
+    [3, 'A4', '4n.', 0.66],
+    [7, 'G4', '8n', 0.4]
+  ],
+  [
+    [0, 'F4', '4n', 0.56],
+    [3, 'D4', '8n', 0.45],
+    [4, 'C5', '4n', 0.63]
+  ],
+  [
+    [2, 'A4', '8n', 0.58],
+    [3, 'G4', '8n', 0.45],
+    [4, 'F4', '4n.', 0.55]
+  ],
+  [
+    [1, 'E4', '4n', 0.51],
+    [4, 'G4', '8n', 0.45],
+    [5, 'C5', '4n', 0.63],
+    [7, 'A4', '8n', 0.49]
+  ],
+  [
+    [0, 'D5', '4n.', 0.67],
+    [3, 'C5', '8n', 0.51],
+    [5, 'A4', '8n', 0.62],
+    [6, 'G4', '8n', 0.44]
+  ],
+  [
+    [1, 'Bb4', '8n', 0.54],
+    [2, 'A4', '8n', 0.46],
+    [3, 'F4', '4n.', 0.56]
+  ],
+  [
+    [0, 'G4', '4n', 0.53],
+    [3, 'E4', '8n', 0.4],
+    [4, 'D4', '8n', 0.49],
+    [5, 'E4', '8n', 0.46],
+    [6, 'G4', '4n', 0.57]
+  ],
+  [
+    [0, 'F4', '8n', 0.51],
+    [1, 'D4', '4n.', 0.59]
+  ]
+].flatMap((notes) => {
+  const bar = Array(8).fill(null)
+  for (const [step, note, duration, velocity] of notes)
+    bar[step] = { note, duration, velocity }
+  return bar
+})
+
+const voicings = {
+  Dm9: ['D3', 'F3', 'C4', 'E4'],
+  Bbmaj7: ['Bb2', 'F3', 'A3', 'D4'],
+  Fmaj7: ['F2', 'A3', 'C4', 'E4'],
+  Cadd9: ['C3', 'G3', 'D4', 'E4']
+}
+const answers = [
+  [0, 6],
+  [2, 6],
+  [0, 5],
+  [0, 3],
+  [0, 4],
+  [0, 6],
+  [2, 7],
+  [0, 4, 7]
+]
+const piano = chords.flatMap((chord, index) => {
+  const bar = Array(8).fill(null)
+  answers[index].forEach((step, hit) => {
+    bar[step] = {
+      notes: hit ? voicings[chord].slice(1) : voicings[chord],
+      duration: hit ? '8n' : '4n',
+      velocity: hit ? 0.35 : 0.47
+    }
+  })
+  return bar
+})
+
+const bass = [
+  ['D2', 'A2', 'C3', 'B2'],
+  ['Bb2', 'F2', 'A2', 'E2'],
+  ['F2', 'A2', 'C3', 'B2'],
+  ['C3', 'G2', 'E2', 'C#2'],
+  ['D2', 'F2', 'A2', 'B2'],
+  ['Bb2', 'D3', 'F2', 'B2'],
+  ['C3', 'G2', 'E2', 'C#2'],
+  ['D2', 'A2', 'D3', null]
+].flatMap((bar) =>
+  bar.flatMap((note, i) => [
+    note && { note, duration: '4n', velocity: i % 2 === 0 ? 0.75 : 0.55 },
+    null
+  ])
+)
+
+function drumPattern(kick, cymbals) {
+  return chords.flatMap((_, bar) => {
+    const fill = bar % 4 === 3
+    const kicks = kick
+      ? [0.76, 0, 0, 0.45, 0.58, bar % 2 ? 0.29 : 0, 0, fill ? 0 : 0.38]
+      : [0.62, 0, 0, 0, 0.37, 0, 0, 0]
+    const hats = cymbals
+      ? [0, 0.18, 0, 0, 0, 0.19, 0, 0]
+      : [0, 0, 0.28, 0, 0, 0, 0.33, 0]
+    const rides = cymbals
+      ? [0.37, 0, 0.48, 0.24, 0.33, 0, 0.52, 0.26]
+      : [bar % 2 ? 0 : 0.29, 0, 0, 0, 0, 0, 0, 0]
+    const snares = [0, 0, 0.36, 0, 0, fill ? 0.2 : 0, 0.48, fill ? 0.32 : 0]
+    return kicks.map((level, i) => {
+      if (!level && !snares[i] && !hats[i] && !rides[i]) return null
+      return { kick: level, snare: snares[i], hat: hats[i], ride: rides[i] }
+    })
+  })
+}
+
+export const rhythms = [
+  { id: 'sparse', name: 'Редко', kick: false, cymbals: false },
+  { id: 'pulse', name: 'Бочка +', kick: true, cymbals: false },
+  { id: 'swing', name: 'Тарелки +', kick: false, cymbals: true },
+  { id: 'dense', name: 'Плотно', kick: true, cymbals: true }
+].map((item) => ({ ...item, pattern: drumPattern(item.kick, item.cymbals) }))
 
 // shiftDrumAccents — сдвигает хэт и малый внутри такта, сохраняя бочку и райд.
 export function shiftDrumAccents(pattern, shift) {
@@ -214,82 +327,116 @@ export function shiftDrumAccents(pattern, shift) {
   })
 }
 
+export const melodies = [
+  { id: 'orbit', name: 'Орбита', pattern: orbit },
+  { id: 'theme', name: 'Тема', pattern: saxophone },
+  { id: 'variation', name: 'Вариация', pattern: saxophoneVariation }
+]
+
 export const voices = [
   {
     id: 'saxophone',
     name: 'Саксофон',
-    description: 'Певучая тема · мягкая фразировка',
+    short: 'Сакс',
+    volume: -6,
+    pan: -0.2,
+    cutoff: 5200,
+    echo: 0.16,
+    reverb: 0.13,
     mode: 'soft',
     modes: [
       ['soft', 'Мягко'],
       ['airy', 'Воздушно'],
       ['short', 'Коротко']
-    ],
-    volume: -4,
-    pan: -0.2,
-    cutoff: 5200,
-    echo: 0.16,
-    reverb: 0.13,
-    muted: true,
-    pendingMuted: null,
-    variant: 'theme',
-    pendingVariant: null,
-    variants: [
-      { id: 'theme', name: 'Тема', pattern: saxophone },
-      { id: 'variation', name: 'Вариация', pattern: saxophoneVariation }
-    ],
-    pattern: saxophone
+    ]
   },
   {
-    id: 'drums',
-    name: 'Барабаны',
-    description: 'Ритмическая опора · два рисунка',
+    id: 'piano',
+    name: 'Электропиано',
+    short: 'Пиано',
+    volume: -6,
+    pan: 0.15,
+    cutoff: 3600,
+    echo: 0.04,
+    reverb: 0.14
+  },
+  {
+    id: 'bass',
+    name: 'Бас',
+    volume: -5,
+    pan: 0,
+    cutoff: 2200,
+    echo: 0,
+    reverb: 0.035
+  },
+  {
+    id: 'kick',
+    name: 'Бочка',
+    drum: true,
+    volume: -1,
+    pan: 0,
+    cutoff: 6800,
+    echo: 0,
+    reverb: 0.02
+  },
+  {
+    id: 'snare',
+    name: 'Малый',
+    drum: true,
+    volume: -1,
+    pan: 0.15,
+    cutoff: 6800,
+    echo: 0.02,
+    reverb: 0.06,
     mode: 'brushes',
     modes: [
       ['brushes', 'Щётки'],
       ['sticks', 'Палочки']
-    ],
+    ]
+  },
+  {
+    id: 'cymbals',
+    name: 'Тарелки',
+    drum: true,
     volume: -1,
-    pan: 0.2,
+    pan: 0.25,
     cutoff: 6800,
     echo: 0.02,
-    reverb: 0.06,
-    muted: false,
-    pendingMuted: null,
-    shift: 0,
-    pendingShift: null,
-    variant: 'sparse',
-    pendingVariant: null,
-    variants: [
-      { id: 'sparse', name: 'Редко', pattern: sparseDrums },
-      { id: 'dense', name: 'Плотно', pattern: drums }
-    ],
-    pattern: sparseDrums
+    reverb: 0.06
   }
-]
+].map((voice, index) => ({
+  ...voice,
+  number: index + 1,
+  enabled: false,
+  pending: null
+}))
 
-export function getStepLabel(voice, step, pattern = voice.pattern) {
-  const event = pattern[step]
-  if (!event) return '—'
-  if (voice.id === 'saxophone') return event.note
-  return Object.entries({ kick: 'Б', snare: 'М', hat: 'Х', ride: 'Р' })
-    .filter(([instrument]) => event[instrument])
-    .map(([, label]) => label)
-    .join('·')
+export const voiceForKey = (key) => {
+  if (saxNotes.includes(key)) return 'saxophone'
+  return key === 'hat' || key === 'ride' ? 'cymbals' : key
 }
 
-export function getUpcomingDrumAccents(voice, bar) {
-  if (voice.id !== 'drums' || voice.pendingShift == null) return Array(8).fill('')
-  const variant = voice.pendingVariant ?? voice.variant
-  const { pattern } = voice.variants.find(({ id }) => id === variant)
-  const start = (bar * 8) % pattern.length
-  const upcoming = shiftDrumAccents(pattern.slice(start, start + 8), voice.pendingShift)
+export const initialScore = { melody: 'orbit', rhythm: 'sparse', shift: 0 }
 
-  return upcoming.map((event, beat) => {
-    const current = voice.pattern[start + beat]
-    const accents = []
-    if (event?.snare && event.snare !== current?.snare) accents.push('М')
-    if (event?.hat && event.hat !== current?.hat) accents.push('Х')
-    return accents.join('·')
-  })
+// arrange — раскладывает выбранный рисунок по независимым партиям на общей сетке.
+export function arrange({ melody, rhythm, shift }) {
+  const pattern = rhythms.find((item) => item.id === rhythm).pattern
+  const drums = shiftDrumAccents(pattern, shift)
+  return {
+    saxophone: melodies.find((item) => item.id === melody).pattern,
+    piano,
+    bass,
+    kick: drums.map((event) => (event?.kick ? { kick: event.kick } : null)),
+    snare: drums.map((event) => (event?.snare ? { snare: event.snare } : null)),
+    cymbals: drums.map((event) =>
+      event?.hat || event?.ride ? { hat: event.hat, ride: event.ride } : null
+    )
+  }
+}
+
+export function formatShift(value) {
+  return (
+    (value > 0 ? '+' : value < 0 ? '−' : '') +
+    ['0', '⅛', '¼', '⅜'][Math.abs(value)]
+  )
 }
